@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, initial-scale=1" />
+    <title>視差相片開場</title>
+    <script src="./vendor/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Noto Sans TC";
+        src: local("Noto Sans TC");
+      }
+
+      @font-face {
+        font-family: "Microsoft JhengHei";
+        src: local("Microsoft JhengHei");
+      }
+
+      @font-face {
+        font-family: "Iansui";
+        src:
+          local("芫荽"),
+          local("Iansui"),
+          url("./vendor/fonts/Iansui-Regular.ttf") format("truetype");
+        font-style: normal;
+        font-weight: 400;
+      }
+
+      :root {
+        --ink: #302c27;
+        --deep-teal: #2f5e63;
+        --terracotta: #9e5c38;
+        --sun: #e9bc75;
+        --cream: #f3dcc0;
+        --glass: rgba(27, 26, 22, 0.62);
+        --hairline: rgba(243, 220, 192, 0.32);
+        --muted: rgba(243, 220, 192, 0.56);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 72% 28%, #5a5045 0%, #3d3832 38%, #2f2c28 100%);
+      }
+
+      body {
+        position: relative;
+        font-family: "Iansui", cursive;
+      }
+
+      #viewport {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: top left;
+      }
+
+      #stage {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        color: var(--cream);
+        background: #3b3630;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+      }
+
+      .backgrounds {
+        z-index: 0;
+        overflow: hidden;
+      }
+
+      .background {
+        position: absolute;
+        inset: -55px -75px;
+        background-position: center;
+        background-size: cover;
+        filter: blur(30px) brightness(0.7) saturate(0.9);
+        transform-origin: center;
+        will-change: transform, opacity;
+      }
+
+      .atmosphere {
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, rgba(27, 26, 22, 0.32) 0%, rgba(27, 26, 22, 0.16) 68%, rgba(27, 26, 22, 0.42) 100%),
+          linear-gradient(180deg, rgba(27, 26, 22, 0.12), rgba(27, 26, 22, 0.34));
+      }
+
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.055;
+        mix-blend-mode: soft-light;
+        background-image:
+          repeating-radial-gradient(circle at 17% 23%, rgba(243, 220, 192, 0.8) 0 0.7px, transparent 0.9px 4px),
+          repeating-radial-gradient(circle at 76% 61%, rgba(27, 26, 22, 0.86) 0 0.6px, transparent 0.9px 5px);
+        background-size: 9px 11px, 13px 15px;
+      }
+
+      .directory {
+        z-index: 2;
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 400px;
+        padding: 70px 72px 56px 52px;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 34px;
+        border-right: 1px solid rgba(27, 26, 22, 0.14);
+        background: rgba(248, 246, 238, 0.97);
+        color: var(--ink);
+      }
+
+      .brand {
+        font-size: 13px;
+        font-weight: 750;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: rgba(27, 26, 22, 0.68);
+      }
+
+      .directory-intro {
+        max-width: 254px;
+        padding: 4px 0 6px 18px;
+        border-left: 3px solid var(--terracotta);
+      }
+
+      .directory-kicker {
+        margin: 0 0 12px;
+        color: var(--terracotta);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+      }
+
+      .directory-title {
+        margin: 0;
+        color: var(--ink);
+        font-size: 42px;
+        font-weight: 750;
+        line-height: 1.12;
+        letter-spacing: 0.02em;
+        text-wrap: balance;
+      }
+
+      .directory-description {
+        margin: 14px 0 0;
+        color: #66635e;
+        font-size: 13px;
+        line-height: 1.65;
+        letter-spacing: 0.05em;
+      }
+
+      .directory-list {
+        align-self: center;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .directory-item {
+        display: grid;
+        grid-template-columns: 10px 1fr;
+        align-items: center;
+        gap: 14px;
+        min-height: 54px;
+        color: #686762;
+        writing-mode: horizontal-tb;
+        transition: color 180ms linear;
+      }
+
+      .directory-item > div {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        white-space: nowrap;
+      }
+
+      .directory-item::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 99px;
+        background: currentColor;
+        opacity: 0.42;
+        transform: scale(0.68);
+        transition: transform 180ms linear, opacity 180ms linear;
+      }
+
+      .directory-item.is-active {
+        color: var(--ink);
+      }
+
+      .directory-item.is-active::before {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 7px rgba(168, 98, 59, 0.12);
+      }
+
+      .directory-number {
+        min-width: 68px;
+        font-size: 42px;
+        font-weight: 750;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+
+      .directory-label {
+        margin-top: 0;
+        font-size: 42px;
+        font-weight: 750;
+        letter-spacing: 0.02em;
+      }
+
+      .directory-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        color: #66635e;
+      }
+
+      .frames {
+        z-index: 3;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .photo-frame {
+        position: absolute;
+        left: 340px;
+        top: 164px;
+        width: 1410px;
+        height: 793px;
+        overflow: hidden;
+        border: 6px solid #3a332c;
+        border-radius: 12px;
+        background: var(--ink);
+        box-shadow:
+          0 2px 0 rgba(255, 255, 255, 0.16) inset,
+          0 34px 90px rgba(27, 26, 22, 0.42);
+        will-change: transform, opacity;
+      }
+
+      .photo-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .frame-shade {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background: linear-gradient(180deg, transparent 47%, rgba(27, 26, 22, 0.74) 100%);
+      }
+
+      .frame-copy {
+        position: absolute;
+        z-index: 1;
+        left: 48px;
+        right: 48px;
+        bottom: 60px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 40px;
+      }
+
+      .frame-title {
+        margin: 0;
+        max-width: 760px;
+        font-size: 54px;
+        font-weight: 520;
+        line-height: 1.02;
+        letter-spacing: -0.045em;
+        text-wrap: balance;
+        text-shadow: 0 3px 24px rgba(27, 26, 22, 0.36);
+      }
+
+      .frame-subtitle {
+        margin: 12px 0 0;
+        font-size: 15px;
+        font-weight: 480;
+        letter-spacing: 0.09em;
+        color: rgba(246, 228, 207, 0.95);
+      }
+
+      .frame-index {
+        flex: 0 0 auto;
+        font-size: 14px;
+        font-weight: 650;
+        letter-spacing: 0.2em;
+      }
+
+      .frame-watermark {
+        position: absolute;
+        z-index: 2;
+        left: 48px;
+        bottom: 22px;
+        color: #ffffff;
+        font: 400 15px/1 "Iansui", cursive;
+        letter-spacing: 0.08em;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+        padding: 5px 9px 6px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        background: rgba(42, 36, 31, 0.46);
+        backdrop-filter: blur(5px);
+      }
+
+      .preview-controls {
+        position: fixed;
+        z-index: 20;
+        right: 18px;
+        bottom: 18px;
+        display: flex;
+        gap: 8px;
+        padding: 9px;
+        border: 1px solid rgba(243, 220, 192, 0.24);
+        border-radius: 999px;
+        background: rgba(52, 46, 40, 0.48);
+        backdrop-filter: blur(18px) saturate(1.18);
+        box-shadow:
+          0 12px 34px rgba(27, 26, 22, 0.3),
+          0 1px 0 rgba(255, 255, 255, 0.1) inset;
+      }
+
+      .preview-controls button {
+        min-width: 86px;
+        padding: 10px 15px;
+        border: 0;
+        border-radius: 999px;
+        color: #f8ead9;
+        background: rgba(243, 220, 192, 0.14);
+        border: 1px solid rgba(243, 220, 192, 0.16);
+        font: 600 13px/1 "Iansui", cursive;
+        cursor: pointer;
+      }
+
+      .preview-controls button:hover {
+        background: rgba(233, 188, 117, 0.28);
+        transform: translateY(-1px);
+      }
+
+      .preview-controls button:disabled {
+        cursor: wait;
+        opacity: 0.42;
+      }
+
+      html[data-render-mode="true"] .preview-controls {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="viewport"
+        data-composition-id="parallax-photo-intro"
+        data-start="0"
+        data-duration="12.3"
+        data-fps="30"
+        data-width="1920"
+        data-height="1080"
+    >
+      <main id="stage">
+        <section
+          id="visual-composition"
+          class="clip scene"
+          data-start="0"
+          data-duration="12.3"
+          data-track-index="0"
+        >
+          <div id="backgrounds" class="scene backgrounds" aria-hidden="true"></div>
+          <div class="scene atmosphere" aria-hidden="true">
+            <div class="grain"></div>
+          </div>
+          <aside id="directory" class="directory" aria-label="相片目錄">
+            <div class="brand">Wenhu Line</div>
+            <div class="directory-intro">
+              <p class="directory-kicker">CITY SCENERY</p>
+              <h1 class="directory-title">文湖之美</h1>
+              <p class="directory-description">五段光影，記錄捷運線上的獨特風光。</p>
+            </div>
+            <nav id="directory-list" class="directory-list"></nav>
+            <div class="directory-footer">
+              <span>Five moments</span>
+              <span>2026</span>
+            </div>
+          </aside>
+          <div id="frames" class="frames"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="preview-controls" data-render-ignore="true" aria-label="預覽控制">
+      <button id="play-pause" type="button" disabled>載入中</button>
+      <button id="replay" type="button" disabled>重播</button>
+    </div>
+
+    <script>
+      /* ================================================================
+         可編輯設定：日後只需修改此 CONFIG 區塊
+         items 內可更改每張圖的 title / subtitle / label / image。
+         motion 內集中控制時間、模糊程度與位移。
+         ================================================================ */
+      const CONFIG = {
+        compositionId: "parallax-photo-intro",
+        duration: 12.3,
+        directoryBrand: "Wenhu Line",
+        directoryKicker: "CITY SCENERY",
+        directoryTitle: "文湖之美",
+        directoryDescription: "五段光影，記錄捷運線上的獨特風光。",
+        directoryFooterLeft: "Five moments",
+        directoryFooterRight: "2026",
+        items: [
+          {
+            title: "穿梭城市的綠意捷運",
+            subtitle: "Elevated train · City greenery",
+            label: "起點",
+            image: "assets/001.jpeg"
+          },
+          {
+            title: "遠眺湖光山色的天際",
+            subtitle: "Lakeview & mountains · Urban skyline",
+            label: "湖畔",
+            image: "assets/002.jpeg"
+          },
+          {
+            title: "陽光灑落的蜿蜒軌道",
+            subtitle: "Winding tracks · Golden sunlight",
+            label: "軌道",
+            image: "assets/003.jpeg"
+          },
+          {
+            title: "繁華與自然的寧靜交界",
+            subtitle: "Nature & city · Serene rhythm",
+            label: "交會",
+            image: "assets/004.jpeg"
+          },
+          {
+            title: "暮色中的城市掠影",
+            subtitle: "Twilight glow · Evening reflection",
+            label: "歸途",
+            image: "assets/005.jpeg"
+          }
+        ],
+        motion: {
+          slideInterval: 2.3,
+          directoryEntry: 0.72,
+          directoryStartX: -400,
+          frameEntry: 0.92,
+          firstFrameDelay: 0.1,
+          frameEase: "expo.out",
+          frameStartX: 430,
+          frameExitX: -110,
+          backgroundTransition: 1.42,
+          backgroundEase: "power3.out",
+          backgroundLag: 0.18,
+          backgroundStartX: 74,
+          backgroundScale: 1.14,
+          backgroundHoldScale: 1.15,
+          backgroundBlur: 30,
+          crossfade: 0.34
+        }
+      };
+
+      const compositionRoot = document.querySelector("#viewport");
+      const stage = document.querySelector("#stage");
+      const viewport = document.querySelector("#viewport");
+      const backgrounds = document.querySelector("#backgrounds");
+      const frames = document.querySelector("#frames");
+      const directory = document.querySelector("#directory");
+      const directoryList = document.querySelector("#directory-list");
+      const playPauseButton = document.querySelector("#play-pause");
+      const replayButton = document.querySelector("#replay");
+
+      directory.querySelector(".brand").textContent = CONFIG.directoryBrand;
+      directory.querySelector(".directory-kicker").textContent = CONFIG.directoryKicker;
+      directory.querySelector(".directory-title").textContent = CONFIG.directoryTitle;
+      directory.querySelector(".directory-description").textContent =
+        CONFIG.directoryDescription;
+      directory.querySelector(".directory-footer span:first-child").textContent = CONFIG.directoryFooterLeft;
+      directory.querySelector(".directory-footer span:last-child").textContent = CONFIG.directoryFooterRight;
+      compositionRoot.dataset.duration = String(CONFIG.duration);
+      document.documentElement.dataset.renderMode =
+        new URLSearchParams(location.search).has("render") ? "true" : "false";
+
+      CONFIG.items.forEach((item, index) => {
+        const number = String(index + 1).padStart(2, "0");
+        const imageUrl = new URL(item.image, document.baseURI).href;
+
+        const background = document.createElement("div");
+        background.id = `background-${number}`;
+        background.className = "background";
+        background.dataset.layoutAllowOverflow = "true";
+        background.style.backgroundImage = `url("${imageUrl}")`;
+        backgrounds.appendChild(background);
+
+        const frame = document.createElement("article");
+        frame.id = `frame-${number}`;
+        frame.className = "photo-frame";
+        frame.dataset.layoutAllowOverlap = "true";
+        frame.innerHTML = `
+          <img src="${imageUrl}" alt="${item.title}">
+          <div class="frame-shade" data-layout-allow-occlusion="true"></div>
+          <div class="frame-copy" data-layout-allow-occlusion="true">
+            <div>
+              <h2 class="frame-title">${item.title}</h2>
+              <p class="frame-subtitle">${item.subtitle}</p>
+            </div>
+            <div class="frame-index">${number} / ${String(CONFIG.items.length).padStart(2, "0")}</div>
+          </div>
+          <div class="frame-watermark">vivi-zhen</div>`;
+        frames.appendChild(frame);
+
+        const directoryItem = document.createElement("div");
+        directoryItem.id = `directory-item-${number}`;
+        directoryItem.className = `directory-item${index === 0 ? " is-active" : ""}`;
+        directoryItem.innerHTML = `
+          <div>
+            <div class="directory-number">${number}</div>
+            <div class="directory-label">${item.label}</div>
+          </div>`;
+        directoryList.appendChild(directoryItem);
+      });
+
+      document.documentElement.style.setProperty(
+        "--background-blur",
+        `${CONFIG.motion.backgroundBlur}px`
+      );
+      document.querySelectorAll(".background").forEach((element) => {
+        element.style.filter =
+          `blur(${CONFIG.motion.backgroundBlur}px) brightness(0.7) saturate(0.9)`;
+      });
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({
+        paused: true,
+        defaults: { overwrite: false },
+        onComplete: () => {
+          playPauseButton.textContent = "播放";
+        }
+      });
+      window.__timelines[CONFIG.compositionId] = tl;
+
+      const backgroundElements = gsap.utils.toArray(".background");
+      const frameElements = gsap.utils.toArray(".photo-frame");
+      const directoryElements = gsap.utils.toArray(".directory-item");
+
+      tl.fromTo(
+        directory,
+        { x: CONFIG.motion.directoryStartX, autoAlpha: 0 },
+        { x: 0, autoAlpha: 1, duration: CONFIG.motion.directoryEntry, ease: "power4.out" },
+        0
+      );
+
+      backgroundElements.forEach((background, index) => {
+        const beat = index * CONFIG.motion.slideInterval;
+        if (index === 0) {
+          tl.fromTo(
+            background,
+            {
+              x: CONFIG.motion.backgroundStartX,
+              scale: CONFIG.motion.backgroundScale,
+              autoAlpha: 1
+            },
+            {
+              x: 0,
+              scale: CONFIG.motion.backgroundScale,
+              autoAlpha: 1,
+              duration: CONFIG.motion.backgroundTransition,
+              ease: CONFIG.motion.backgroundEase
+            },
+            CONFIG.motion.backgroundLag
+          );
+        } else {
+          tl.fromTo(
+            background,
+            {
+              x: CONFIG.motion.backgroundStartX,
+              scale: CONFIG.motion.backgroundScale,
+              autoAlpha: 0
+            },
+            {
+              x: 0,
+              scale: CONFIG.motion.backgroundScale,
+              autoAlpha: 1,
+              duration: CONFIG.motion.backgroundTransition,
+              ease: CONFIG.motion.backgroundEase
+            },
+            beat + CONFIG.motion.backgroundLag
+          );
+          tl.to(
+            backgroundElements[index - 1],
+            {
+              autoAlpha: 0,
+              duration: CONFIG.motion.crossfade,
+              ease: "power1.inOut"
+            },
+            beat + CONFIG.motion.backgroundLag
+          );
+        }
+
+        const holdStart = beat + CONFIG.motion.backgroundTransition;
+        const holdEnd = Math.min(
+          (index + 1) * CONFIG.motion.slideInterval,
+          CONFIG.duration
+        );
+        if (holdEnd > holdStart) {
+          tl.to(
+            background,
+            {
+              scale: CONFIG.motion.backgroundHoldScale,
+              duration: holdEnd - holdStart,
+              ease: "sine.inOut"
+            },
+            holdStart
+          );
+        }
+      });
+
+      frameElements.forEach((frame, index) => {
+        const beat = index * CONFIG.motion.slideInterval;
+        tl.fromTo(
+          frame,
+          {
+            x: CONFIG.motion.frameStartX,
+            autoAlpha: 0
+          },
+          {
+            x: 0,
+            autoAlpha: 1,
+            duration: CONFIG.motion.frameEntry,
+            ease: CONFIG.motion.frameEase
+          },
+          beat + (index === 0 ? CONFIG.motion.firstFrameDelay : 0)
+        );
+
+        if (index > 0) {
+          tl.to(
+            frameElements[index - 1],
+            {
+              x: CONFIG.motion.frameExitX,
+              autoAlpha: 0,
+              duration: CONFIG.motion.crossfade,
+              ease: "power2.in"
+            },
+            beat
+          );
+        }
+
+        if (index > 0) {
+          tl.call(
+            () => {
+              directoryElements.forEach((item, itemIndex) => {
+                item.classList.toggle("is-active", itemIndex === index);
+              });
+            },
+            null,
+            beat
+          );
+        }
+      });
+
+      tl.to({}, { duration: 0.001 }, CONFIG.duration - 0.001);
+      tl.seek(0);
+
+      function fitStage() {
+        const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        const offsetX = (window.innerWidth - 1920 * scale) / 2;
+        const offsetY = (window.innerHeight - 1080 * scale) / 2;
+        viewport.style.transform =
+          `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+      }
+
+      fitStage();
+      window.addEventListener("resize", fitStage);
+
+      const preload = CONFIG.items.map(
+        (item) =>
+          new Promise((resolve) => {
+            const image = new Image();
+            const imageUrl = new URL(item.image, document.baseURI).href;
+            image.onload = () => resolve({ ok: true, imageUrl });
+            image.onerror = () => resolve({ ok: false, imageUrl });
+            image.src = imageUrl;
+          })
+      );
+
+      Promise.all(preload).then((results) => {
+        const failedImages = results.filter((result) => !result.ok);
+        if (failedImages.length > 0) {
+          playPauseButton.textContent = `有 ${failedImages.length} 張圖片載入失敗`;
+          playPauseButton.title = failedImages
+            .map((result) => result.imageUrl)
+            .join("\n");
+          console.error(
+            "圖片載入失敗：",
+            failedImages.map((result) => result.imageUrl)
+          );
+        } else {
+          playPauseButton.textContent = "播放";
+        }
+        playPauseButton.disabled = false;
+        replayButton.disabled = false;
+      });
+
+      playPauseButton.addEventListener("click", () => {
+        if (tl.progress() === 1) {
+          tl.seek(0);
+        }
+        if (tl.paused()) {
+          tl.play();
+          playPauseButton.textContent = "暫停";
+        } else {
+          tl.pause();
+          playPauseButton.textContent = "播放";
+        }
+      });
+
+      replayButton.addEventListener("click", () => {
+        tl.pause(0);
+        tl.play();
+        playPauseButton.textContent = "暫停";
+      });
+    </script>
+  </body>
+</html>
